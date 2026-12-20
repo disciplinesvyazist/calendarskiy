@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Календарь смен и зарплаты</title>
+<meta name="claude:search" content="Месячный календарь с неделей с понедельника: рабочие дни с субботы по среду, выходные в четверг и пятницу, зарплата 10 и 25 числа красным. Сверху статус смены, дни до выходных и до зарплаты. Тёмная тема с трайбл-узором. По нажатию на день открываются личные задачи и заметки.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141824;--card:#1d2233;--cell:#1f2538;--ink:#f1ede3;--mute:#9298aa;--work:#f0b04e;--off:#4cc2b2;--pay:#e5484d;--line:#2e3550;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f3efe6;--card:#fffdf8;--cell:#faf6ec;--ink:#1c2230;--mute:#6b7080;--work:#c97d10;--off:#1f8a7d;--pay:#d6333a;--line:#ddd6c6}}
+:root[data-theme="light"]{--bg:#f3efe6;--card:#fffdf8;--cell:#faf6ec;--ink:#1c2230;--mute:#6b7080;--work:#c97d10;--off:#1f8a7d;--pay:#d6333a;--line:#ddd6c6}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Onest,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='260' viewBox='0 0 300 260'><g fill='%23f0b04e' fill-opacity='0.09'><path d='M300 0 L170 150 Q230 90 300 70Z'/><path d='M300 0 L210 190 Q250 110 300 110Z'/><path d='M300 0 L120 90 Q200 60 300 40Z'/></g></svg>");background-repeat:no-repeat;background-position:right top;background-size:min(70vw,300px)}
+main{max-width:520px;margin:0 auto;padding:18px 16px 32px}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hero{grid-column:1/-1;border-radius:22px;padding:18px 20px;background:var(--card);border:1px solid var(--line)}
+.hero small,.stat small{color:var(--mute);font-size:13px;font-weight:600}
+.hero .big{font-size:34px;font-weight:800;margin-top:4px;letter-spacing:-.02em;color:var(--work)}
+.hero.off .big{color:var(--off)}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--work)}
+.stat{border-radius:18px;padding:14px 16px;background:var(--card);border:1px solid var(--line)}
+.stat b{display:block;font-size:22px;font-weight:800;margin-top:3px}
+.stat.pay b{color:var(--pay)}
+.nav{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 10px}
+.nav h2{margin:0;font-size:20px;font-weight:800;text-transform:capitalize}
+.nav button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:42px;height:38px;font-size:18px;font-family:inherit}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dn{text-align:center;font-size:12px;font-weight:600;color:var(--mute);padding:2px 0 4px}
+.c{min-height:58px;border-radius:12px;background:var(--cell);border:1px solid var(--line);padding:6px 6px 4px;position:relative}
+.c .n{font-size:15px;font-weight:700}
+.c.w .n{color:var(--work)}.c.o .n{color:var(--off)}
+.c.w{background:color-mix(in srgb,var(--work) 9%,var(--cell))}
+.c.o{background:color-mix(in srgb,var(--off) 10%,var(--cell))}
+.c.pay{background:var(--pay);border-color:var(--pay)}
+.c.pay .n{color:#fff}
+.c.pay::after{content:"ЗП";position:absolute;left:6px;bottom:5px;font-size:11px;font-weight:800;color:#fff}
+.c.out{opacity:.3}
+.c.today{outline:2px solid var(--ink);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;font-size:13px;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:var(--k)}
+.c{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.c .dots{position:absolute;right:6px;bottom:5px;font-size:9px;letter-spacing:1px;color:var(--ink);opacity:.85}
+.c.pay .dots{color:#fff}
+.c.done .dots{opacity:.35}
+#sheet[hidden]{display:none}
+#sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sh-bg{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.sh{position:relative;width:100%;max-width:520px;max-height:82vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.sh-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sh-top h3{margin:0;font-size:18px;font-weight:800;text-transform:capitalize}
+.sh-top button{background:var(--cell);color:var(--ink);border:1px solid var(--line);border-radius:10px;width:36px;height:34px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.chip{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;color:#141824;background:var(--k)}
+#list{list-style:none;margin:10px 0 0;padding:0}
+#list li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+#list input[type=checkbox]{width:20px;height:20px;accent-color:var(--work);flex:none}
+#list .t{flex:1;font-size:16px;word-break:break-word}
+#list li.d .t{text-decoration:line-through;color:var(--mute)}
+#list .x{background:none;border:0;color:var(--mute);font-size:18px;padding:4px 8px}
+.empty{color:var(--mute);font-size:14px;padding:12px 0}
+.add{display:flex;gap:8px;margin-top:14px}
+.add input{flex:1;min-width:0;font-size:16px;font-family:inherit;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--cell);color:var(--ink)}
+.add button{background:var(--work);color:#141824;border:0;border-radius:12px;width:48px;font-size:22px;font-weight:800}
+#sync{margin-top:12px;font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<section class="top">
+<div class="hero" id="hero"><small id="hl"></small><div class="big" id="hb"></div><div class="bar" id="hbar" hidden><i id="hfill"></i></div></div>
+<div class="stat"><small>До выходных</small><b id="s1"></b></div>
+<div class="stat pay"><small>До зарплаты</small><b id="s2"></b></div>
+</section>
+<div class="nav"><button id="prev" aria-label="Предыдущий месяц">‹</button><h2 id="title"></h2><button id="next" aria-label="Следующий месяц">›</button></div>
+<div class="grid" id="grid"></div>
+<div class="legend"><span style="--k:var(--work)">Рабочий день</span><span style="--k:var(--off)">Выходной</span><span style="--k:var(--pay)">Зарплата (10 и 25)</span></div>
+<div id="sync"></div>
+<div id="sheet" hidden><div class="sh-bg" id="shBg"></div><div class="sh" role="dialog" aria-modal="true"><div class="sh-top"><h3 id="shT"></h3><button id="shX" aria-label="Закрыть">✕</button></div><div class="chips" id="chips"></div><ul id="list"></ul><div class="add"><input id="inp" placeholder="Новая задача или заметка" maxlength="120" autocomplete="off"><button id="addB" aria-label="Добавить">+</button></div></div></div>
+</main>
+<script>
+var WORK=[6,0,1,2,3],PAY=[10,25],START=6,END=16,DN=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+var view=new Date();view.setDate(1);view.setHours(0,0,0,0);
+function $(i){return document.getElementById(i)}
+function at(n,add,h){var d=new Date(n);d.setDate(d.getDate()+add);d.setHours(h,0,0,0);return d}
+function fmt(ms){var m=Math.max(0,Math.floor(ms/60000)),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60,s="";if(d)s+=d+" д ";if(d||h)s+=h+" ч ";return s+mm+" мин"}
+function dw(k){var a=k%100,b=k%10;if(a>10&&a<15)return k+" дней";if(b===1)return k+" день";if(b>1&&b<5)return k+" дня";return k+" дней"}
+function status(){
+var n=new Date(),dow=n.getDay(),work=WORK.indexOf(dow)>-1,t0=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+var s=at(n,0,START),e=at(n,0,END),off=false,pct=0,l,b;
+if(work&&n<s){l="Смена начнётся через";b=fmt(s-n)}
+else if(work&&n<e){l="До конца смены";b=fmt(e-n);pct=(n-s)/(e-s)*100}
+else if(work&&dow!==3){l="Смена закончена";b="Свободен"}
+else{off=true;var k=1;while(WORK.indexOf((dow+k)%7)<0)k++;l="До выхода на работу";b=dw(k)}
+$("hl").textContent=l;$("hb").textContent=b;$("hero").className="hero"+(off?" off":"");
+$("hbar").hidden=!(pct>0);$("hfill").style.width=pct+"%";
+$("s1").textContent=off?"Выходные идут":fmt(at(n,(3-dow+7)%7,END)-n);
+var best=null;[0,1].forEach(function(m){PAY.forEach(function(p){var d=new Date(n.getFullYear(),n.getMonth()+m,p),k=Math.round((d-t0)/864e5);if(k>=0&&(best===null||k<best))best=k})});
+$("s2").textContent=best===0?"Сегодня!":dw(best)}
+function render(){
+var y=view.getFullYear(),m=view.getMonth(),today=new Date(),h="";
+$("title").textContent=view.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
+DN.forEach(function(d){h+='<div class="dn">'+d+'</div>'});
+var first=(view.getDay()+6)%7,start=new Date(y,m,1-first);
+for(var i=0;i<42;i++){var d=new Date(start);d.setDate(start.getDate()+i);
+if(i>=35&&d.getMonth()!==m)break;
+var c="c "+(WORK.indexOf(d.getDay())>-1?"w":"o");
+if(PAY.indexOf(d.getDate())>-1)c+=" pay";
+if(d.getMonth()!==m)c+=" out";
+if(d.toDateString()===today.toDateString())c+=" today";
+var k=key(d),it=notes[k]||[],dots="";
+if(it.length){c+=(it.every(function(x){return x.done})?" done":"");dots='<span class="dots">'+"●".repeat(Math.min(it.length,3))+(it.length>3?"+":"")+'</span>'}
+h+='<div class="'+c+'" data-k="'+k+'" role="button" tabindex="0"><span class="n">'+d.getDate()+'</span>'+dots+'</div>'}
+$("grid").innerHTML=h}
+$("prev").onclick=function(){view.setMonth(view.getMonth()-1);render()};
+$("next").onclick=function(){view.setMonth(view.getMonth()+1);render()};
+
+var notes={},db=null,uid=null,openKey=null;
+function key(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function loadLocal(){try{notes=JSON.parse(localStorage.getItem("cal-notes")||"{}")||{}}catch(e){notes={}}}
+function save(k){
+var items=notes[k]||[];if(!items.length)delete notes[k];
+if(db){var r=db.doc("data/users/"+uid+"/"+k);(items.length?r.set({items:items}):r.delete()).catch(function(){$("sync").textContent="Не удалось сохранить, попробуй ещё раз"})}
+else{try{localStorage.setItem("cal-notes",JSON.stringify(notes))}catch(e){}}
+render();if(openKey)drawList()}
+function parseKey(k){var a=k.split("-");return new Date(+a[0],+a[1]-1,+a[2])}
+function openSheet(k){
+openKey=k;var d=parseKey(k);
+$("shT").textContent=d.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"});
+var ch="";
+if(WORK.indexOf(d.getDay())>-1)ch+='<span class="chip" style="--k:var(--work)">Рабочий день</span>';else ch+='<span class="chip" style="--k:var(--off)">Выходной</span>';
+if(PAY.indexOf(d.getDate())>-1)ch+='<span class="chip" style="--k:var(--pay);color:#fff">Зарплата</span>';
+$("chips").innerHTML=ch;drawList();$("sheet").hidden=false}
+function closeSheet(){$("sheet").hidden=true;openKey=null}
+function drawList(){
+var ul=$("list"),items=notes[openKey]||[];ul.textContent="";
+if(!items.length){var e=document.createElement("li");e.className="empty";e.textContent="Пока ничего нет";ul.appendChild(e);return}
+items.forEach(function(x){
+var li=document.createElement("li");if(x.done)li.className="d";
+var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!x.done;
+cb.onchange=function(){notes[openKey]=(notes[openKey]||[]).map(function(y){return y.id===x.id?{id:y.id,t:y.t,done:cb.checked}:y});save(openKey)};
+var t=document.createElement("span");t.className="t";t.textContent=x.t;
+var b=document.createElement("button");b.className="x";b.textContent="✕";b.setAttribute("aria-label","Удалить");
+b.onclick=function(){notes[openKey]=(notes[openKey]||[]).filter(function(y){return y.id!==x.id});save(openKey)};
+li.appendChild(cb);li.appendChild(t);li.appendChild(b);ul.appendChild(li)})}
+function addItem(){
+var v=$("inp").value.trim();if(!v||!openKey)return;
+var arr=(notes[openKey]||[]).slice();arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:v,done:false});
+notes[openKey]=arr;$("inp").value="";save(openKey)}
+$("grid").onclick=function(e){var c=e.target.closest("[data-k]");if(c)openSheet(c.getAttribute("data-k"))};
+$("grid").onkeydown=function(e){if(e.key==="Enter"||e.key===" "){var c=e.target.closest("[data-k]");if(c){e.preventDefault();openSheet(c.getAttribute("data-k"))}}};
+$("shX").onclick=closeSheet;$("shBg").onclick=closeSheet;
+$("addB").onclick=addItem;$("inp").onkeydown=function(e){if(e.key==="Enter")addItem()};
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&openKey)closeSheet()});
+loadLocal();status();render();setInterval(status,30000);$("sync").textContent="Заметки хранятся только на этом устройстве";
+</script>
+</body>
+</html>
